@@ -1,0 +1,34 @@
+{
+	"name": "@prefig/upact-simplex",
+	"version": "0.1.0-draft",
+	"description": "SimpleX Chat adapter for upact — wraps the SimpleX local daemon behind the upact identity port. Pre-conforming substrate; mostly type translation.",
+	"license": "Apache-2.0",
+	"type": "module",
+	"main": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"keywords": [
+		"upact",
+		"identity-port",
+		"simplex",
+		"simplex-chat",
+		"anti-corruption-layer",
+		"privacy-by-design",
+		"minimum-disclosure",
+		"open-social-awards"
+	],
+	"author": "Theodore Evans (brave.berlin) and upact contributors",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/prefig/upact-simplex"
+	},
+	"peerDependencies": {
+		"@prefig/upact": "^0.1.0-draft"
+	},
+	"devDependencies": {
+		"@prefig/upact": "file:../upact",
+		"@types/node": "^20.0.0",
+		"typescript": "^5.0.0"
+	}
+}
