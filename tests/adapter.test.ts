@@ -245,7 +245,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 		});
 		expect(isAuthError(session)).toBe(false);
 		const json = JSON.stringify(session);
-		expect(json).toBe('"[upact:simplex:session]"');
+		expect(json).toBe('"[upact:session]"');
 		expect(json).not.toContain('agentUserId');
 		expect(json).not.toContain('Alice');
 	});

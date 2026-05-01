@@ -4,6 +4,7 @@ import type {
 	Session,
 	UserIdentity,
 } from '@prefig/upact';
+import { createSession } from '@prefig/upact';
 import type {
 	DaemonError,
 	LocalProfile,
@@ -41,25 +42,6 @@ export class SubstrateUnavailableError extends Error {
 	constructor(message = 'SimpleX substrate is unreachable') {
 		super(message);
 		this.name = 'SubstrateUnavailableError';
-	}
-}
-
-/**
- * Wraps the substrate session at runtime so casts and `JSON.stringify`
- * cannot decompose it into substrate fields. Per upact §7.4 — applications
- * MUST NOT decode, decompose, or extract claims from a Session.
- */
-class OpaqueSubstrateSession {
-	#held: User;
-	constructor(held: User) {
-		this.#held = held;
-	}
-	/** Adapter-internal accessor; not part of the port surface. */
-	_unwrap(): User {
-		return this.#held;
-	}
-	toJSON(): string {
-		return '[upact:simplex:session]';
 	}
 }
 
@@ -193,7 +175,7 @@ function isLikelyUser(value: unknown): value is User {
 }
 
 function wrapSession(held: User): Session {
-	return new OpaqueSubstrateSession(held) as unknown as Session;
+	return createSession(held);
 }
 
 function daemonErrorToAuthError(err: DaemonError): AuthError {
