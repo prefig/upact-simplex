@@ -26,9 +26,15 @@
 	"peerDependencies": {
 		"@prefig/upact": "^0.1.0-draft"
 	},
+	"scripts": {
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"typecheck": "tsc --noEmit"
+	},
 	"devDependencies": {
 		"@prefig/upact": "file:../upact",
 		"@types/node": "^20.0.0",
-		"typescript": "^5.0.0"
+		"typescript": "^5.0.0",
+		"vitest": "^1.0.0"
 	}
 }
