@@ -327,14 +327,21 @@ describe('SimpleXUpactAdapter — issueRenewal', () => {
 		expect(renewed).toBeNull();
 	});
 
-	it('ignores the evidence argument', async () => {
+	it('ignores the evidence argument — secret material does not leak through the result', async () => {
 		const { client } = makeClient();
 		const adapter = new SimpleXUpactAdapter(client);
 		const identity = await adapter.currentIdentity(fakeRequest);
+		const sentinel = 'SECRET-EVIDENCE-VALUE-MUST-NOT-APPEAR';
 		const renewed = await adapter.issueRenewal(identity!, {
-			arbitrary: 'evidence',
+			arbitrary: sentinel,
 		});
 		expect(renewed?.id).toBe(identity?.id);
+		// Negative control: the ignored evidence MUST NOT appear anywhere
+		// in the renewed identity. Without this assertion the evidence-
+		// ignored claim has no teeth — the test passes if renewal works
+		// regardless of what happens with the argument.
+		const json = JSON.stringify(renewed);
+		expect(json).not.toContain(sentinel);
 	});
 });
 

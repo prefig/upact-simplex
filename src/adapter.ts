@@ -219,18 +219,22 @@ function daemonErrorToAuthError(err: DaemonError): AuthError {
 				message: 'profile shape was rejected by the substrate',
 			};
 		case 'unknown':
-		default:
 			return {
 				code: 'auth_failed',
 				message: 'authentication failed',
 			};
+		default: {
+			const _exhaustive: never = err;
+			void _exhaustive;
+			return {
+				code: 'auth_failed',
+				message: 'authentication failed',
+			};
+		}
 	}
 }
 
 function describeDaemonError(err: DaemonError): string {
 	if (err.kind === 'unreachable') return 'SimpleX daemon is unreachable';
-	if (err.kind === 'unknown' && typeof err.reason === 'string') {
-		return `SimpleX substrate error: ${err.kind}`;
-	}
 	return `SimpleX substrate error: ${err.kind}`;
 }
