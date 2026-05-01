@@ -4,7 +4,7 @@ import type {
 	Session,
 	UserIdentity,
 } from '@prefig/upact';
-import { createSession } from '@prefig/upact';
+import { createSession, SubstrateUnavailableError } from '@prefig/upact';
 import type {
 	DaemonError,
 	LocalProfile,
@@ -13,6 +13,8 @@ import type {
 } from './client.js';
 import { isDaemonError } from './client.js';
 import { userToIdentity } from './identity-mapper.js';
+
+export { SubstrateUnavailableError };
 
 /**
  * Credential shape this adapter accepts. Tagged union — discriminated by
@@ -29,21 +31,6 @@ import { userToIdentity } from './identity-mapper.js';
 export type SimpleXCredential =
 	| { kind: 'load-profile'; userId: number; viewPwd?: string }
 	| { kind: 'create-profile'; profile: LocalProfile };
-
-/**
- * Thrown by `currentIdentity` when the substrate is unreachable. SHOULD-
- * clause deviation from upact §6.2 (which says `currentIdentity` returns
- * `UserIdentity | null`) — returning `null` would conflate "logged-out
- * user" with "infrastructure outage." Documented in the conformance
- * statement.
- */
-export class SubstrateUnavailableError extends Error {
-	readonly kind = 'substrate_unavailable' as const;
-	constructor(message = 'SimpleX substrate is unreachable') {
-		super(message);
-		this.name = 'SubstrateUnavailableError';
-	}
-}
 
 /**
  * Adapter that conforms a SimpleX Chat substrate to the upact
