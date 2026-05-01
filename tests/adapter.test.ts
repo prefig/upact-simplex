@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { AuthError } from '@prefig/upact';
 import {
-	SimpleXUpactAdapter,
+	createSimpleXAdapter,
 	SubstrateUnavailableError,
 } from '../src/adapter.js';
 import type { DaemonError } from '../src/client.js';
@@ -20,21 +20,22 @@ function isAuthError(value: unknown): value is AuthError {
 	);
 }
 
-describe('SimpleXUpactAdapter — currentIdentity', () => {
-	it('returns a UserIdentity for the active user', async () => {
+describe('createSimpleXAdapter — currentUpactor', () => {
+	it('returns a Upactor for the active user', async () => {
 		const { client } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		expect(identity).not.toBeNull();
-		expect(identity?.capabilities.has('messaging')).toBe(true);
+		// SimpleX adapter declares no capabilities for v0.1
+		expect(identity?.capabilities.size).toBe(0);
 	});
 
 	it('returns null when no user is active', async () => {
 		const { client } = makeClient({
 			currentUser: vi.fn().mockResolvedValue(null),
 		});
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		expect(identity).toBeNull();
 	});
 
@@ -42,8 +43,8 @@ describe('SimpleXUpactAdapter — currentIdentity', () => {
 		const { client } = makeClient({
 			currentUser: vi.fn().mockRejectedValue({ kind: 'unreachable' } as DaemonError),
 		});
-		const adapter = new SimpleXUpactAdapter(client);
-		await expect(adapter.currentIdentity(fakeRequest)).rejects.toBeInstanceOf(
+		const adapter = createSimpleXAdapter(client);
+		await expect(adapter.currentUpactor(fakeRequest)).rejects.toBeInstanceOf(
 			SubstrateUnavailableError,
 		);
 	});
@@ -52,8 +53,8 @@ describe('SimpleXUpactAdapter — currentIdentity', () => {
 		const { client } = makeClient({
 			currentUser: vi.fn().mockRejectedValue(new Error('something else broke')),
 		});
-		const adapter = new SimpleXUpactAdapter(client);
-		await expect(adapter.currentIdentity(fakeRequest)).rejects.toBeInstanceOf(
+		const adapter = createSimpleXAdapter(client);
+		await expect(adapter.currentUpactor(fakeRequest)).rejects.toBeInstanceOf(
 			SubstrateUnavailableError,
 		);
 	});
@@ -62,16 +63,16 @@ describe('SimpleXUpactAdapter — currentIdentity', () => {
 		const { client } = makeClient({
 			currentUser: vi.fn().mockResolvedValue({ wrong: 'shape' }),
 		});
-		const adapter = new SimpleXUpactAdapter(client);
-		await expect(adapter.currentIdentity(fakeRequest)).rejects.toBeInstanceOf(
+		const adapter = createSimpleXAdapter(client);
+		await expect(adapter.currentUpactor(fakeRequest)).rejects.toBeInstanceOf(
 			SubstrateUnavailableError,
 		);
 	});
 
-	it('strips substrate fields from the returned UserIdentity', async () => {
+	it('strips substrate fields from the returned Upactor', async () => {
 		const { client } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		const json = JSON.stringify(identity);
 		expect(json).not.toContain('agentUserId');
 		expect(json).not.toContain('userContactId');
@@ -93,27 +94,22 @@ describe('SimpleXUpactAdapter — currentIdentity', () => {
 			.mockResolvedValueOnce(userA)
 			.mockResolvedValueOnce(userB);
 		const { client } = makeClient({ currentUser: sequence });
-		const adapter = new SimpleXUpactAdapter(client);
-		const idA = await adapter.currentIdentity(fakeRequest);
-		const idB = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const idA = await adapter.currentUpactor(fakeRequest);
+		const idB = await adapter.currentUpactor(fakeRequest);
 		expect(Object.keys(idA!).sort()).toEqual([
 			'capabilities',
 			'display_hint',
 			'id',
-			'lifecycle',
 		]);
-		expect(Object.keys(idB!).sort()).toEqual([
-			'capabilities',
-			'id',
-			'lifecycle',
-		]);
+		expect(Object.keys(idB!).sort()).toEqual(['capabilities', 'id']);
 	});
 });
 
-describe('SimpleXUpactAdapter — authenticate', () => {
+describe('createSimpleXAdapter — authenticate', () => {
 	it('dispatches load-profile credentials to setActiveUser', async () => {
 		const { client, mock } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const result = await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -126,7 +122,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 
 	it('dispatches load-profile credentials with viewPwd', async () => {
 		const { client, mock } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -137,7 +133,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 
 	it('dispatches create-profile credentials to createActiveUser', async () => {
 		const { client, mock } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const profile = makeProfile({ displayName: 'Bob' });
 		const result = await adapter.authenticate({ kind: 'create-profile', profile });
 		expect(mock.createActiveUser).toHaveBeenCalledOnce();
@@ -164,7 +160,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 		],
 	])('rejects malformed credential (%s) without calling the substrate', async (_, credential) => {
 		const { client, mock } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const result = await adapter.authenticate(credential);
 		expect(isAuthError(result)).toBe(true);
 		expect((result as AuthError).code).toBe('credential_invalid');
@@ -185,7 +181,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 			const { client } = makeClient({
 				setActiveUser: vi.fn().mockResolvedValue(daemonError),
 			});
-			const adapter = new SimpleXUpactAdapter(client);
+			const adapter = createSimpleXAdapter(client);
 			const result = await adapter.authenticate({
 				kind: 'load-profile',
 				userId: 1,
@@ -203,7 +199,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 				reason: sensitive,
 			} as DaemonError),
 		});
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const result = await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -216,7 +212,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 		const { client } = makeClient({
 			setActiveUser: vi.fn().mockResolvedValue({ wrong: 'shape' }),
 		});
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const result = await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -228,7 +224,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 		const { client } = makeClient({
 			setActiveUser: vi.fn().mockResolvedValue(makeUser({ agentUserId: '' })),
 		});
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const result = await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -238,7 +234,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 
 	it('Session is runtime-opaque: JSON.stringify yields the opaque token', async () => {
 		const { client } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const session = await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -252,7 +248,7 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 
 	it('Session does not expose substrate fields via property access', async () => {
 		const { client } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const session = (await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -264,10 +260,10 @@ describe('SimpleXUpactAdapter — authenticate', () => {
 	});
 });
 
-describe('SimpleXUpactAdapter — invalidate', () => {
+describe('createSimpleXAdapter — invalidate', () => {
 	it('calls hideActiveUser and resolves to void', async () => {
 		const { client, mock } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
+		const adapter = createSimpleXAdapter(client);
 		const session = (await adapter.authenticate({
 			kind: 'load-profile',
 			userId: 1,
@@ -278,11 +274,11 @@ describe('SimpleXUpactAdapter — invalidate', () => {
 	});
 });
 
-describe('SimpleXUpactAdapter — issueRenewal', () => {
-	it('returns a fresh UserIdentity when the same user is still active', async () => {
+describe('createSimpleXAdapter — issueRenewal', () => {
+	it('returns a fresh Upactor when the same user is still active', async () => {
 		const { client } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		const renewed = await adapter.issueRenewal(identity!, undefined);
 		expect(renewed).not.toBeNull();
 		expect(renewed?.id).toBe(identity?.id);
@@ -290,8 +286,8 @@ describe('SimpleXUpactAdapter — issueRenewal', () => {
 
 	it('returns null when no user is active', async () => {
 		const { client, mock } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		mock.currentUser.mockResolvedValueOnce(null);
 		const renewed = await adapter.issueRenewal(identity!, undefined);
 		expect(renewed).toBeNull();
@@ -307,8 +303,8 @@ describe('SimpleXUpactAdapter — issueRenewal', () => {
 			.mockResolvedValueOnce(makeUser({ agentUserId: 'before' }))
 			.mockResolvedValueOnce(makeUser({ agentUserId: 'after' }));
 		const { client } = makeClient({ currentUser: sequence });
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		const renewed = await adapter.issueRenewal(identity!, undefined);
 		expect(renewed).toBeNull();
 	});
@@ -321,16 +317,16 @@ describe('SimpleXUpactAdapter — issueRenewal', () => {
 			.mockResolvedValueOnce(makeUser())
 			.mockRejectedValueOnce({ kind: 'unreachable' } as DaemonError);
 		const { client } = makeClient({ currentUser: sequence });
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		const renewed = await adapter.issueRenewal(identity!, undefined);
 		expect(renewed).toBeNull();
 	});
 
 	it('ignores the evidence argument — secret material does not leak through the result', async () => {
 		const { client } = makeClient();
-		const adapter = new SimpleXUpactAdapter(client);
-		const identity = await adapter.currentIdentity(fakeRequest);
+		const adapter = createSimpleXAdapter(client);
+		const identity = await adapter.currentUpactor(fakeRequest);
 		const sentinel = 'SECRET-EVIDENCE-VALUE-MUST-NOT-APPEAR';
 		const renewed = await adapter.issueRenewal(identity!, {
 			arbitrary: sentinel,
@@ -345,10 +341,10 @@ describe('SimpleXUpactAdapter — issueRenewal', () => {
 	});
 });
 
-describe('SimpleXUpactAdapter — substrate constraints', () => {
+describe('createSimpleXAdapter — substrate constraints', () => {
 	it('two adapters against one client share state (single-profile-loaded daemon)', async () => {
 		// Documents the failure mode: applications must not run two
-		// SimpleXUpactAdapter instances against one daemon. The mocked client
+		// createSimpleXAdapter instances against one daemon. The mocked client
 		// stands in for the daemon; the second authenticate stomps the first's
 		// state because both calls update the same mock's resolution.
 		const userOne = makeUser({
@@ -367,14 +363,14 @@ describe('SimpleXUpactAdapter — substrate constraints', () => {
 			.mockResolvedValueOnce(userTwo);
 		const { client } = makeClient({ setActiveUser, currentUser });
 
-		const adapterA = new SimpleXUpactAdapter(client);
-		const adapterB = new SimpleXUpactAdapter(client);
+		const adapterA = createSimpleXAdapter(client);
+		const adapterB = createSimpleXAdapter(client);
 
 		await adapterA.authenticate({ kind: 'load-profile', userId: 1 });
 		await adapterB.authenticate({ kind: 'load-profile', userId: 2 });
 
-		const idAfterFirst = await adapterA.currentIdentity(fakeRequest);
-		const idAfterSecond = await adapterB.currentIdentity(fakeRequest);
+		const idAfterFirst = await adapterA.currentUpactor(fakeRequest);
+		const idAfterSecond = await adapterB.currentUpactor(fakeRequest);
 
 		expect(idAfterFirst?.id).not.toBe(idAfterSecond?.id);
 	});

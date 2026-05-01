@@ -1,22 +1,23 @@
-import type { UserIdentity } from '@prefig/upact';
+import type { Upactor } from '@prefig/upact';
 import type { User } from './client.js';
 import { capabilitiesFromUser } from './capabilities.js';
 
 /**
- * Map a SimpleX substrate User into a port-shaped UserIdentity.
+ * Map a SimpleX substrate User into a port-shaped Upactor.
  *
  * Async because `id` derivation hashes the substrate's `agentUserId` UUID
- * via the Web Crypto API. The mapper is exported as the only async helper
- * — there is no synchronous convenience export. SimpleX has no
- * synchronously-available substrate User in any meaningful sense (the
- * daemon round-trip is a fact of the substrate), and the cross-adapter
- * convention surfaced by best-practices research is that sync mappers
- * are a substrate-specific optimisation, never a port-level pattern.
+ * via the Web Crypto API. SimpleX has no synchronously-available substrate
+ * User in any meaningful sense (the daemon round-trip is a fact of the
+ * substrate).
  *
- * PII stripping is enforced by construction — only the four allowed
- * fields are placed on the returned object. The substrate `User` shape
- * is never surfaced; fields like `userId`, `userContactId`, `profile`,
- * `activeUser`, and `activeOrder` are simply not read.
+ * PII stripping is enforced by construction — only the three allowed
+ * Upactor fields (id, display_hint, capabilities) are placed on the
+ * returned object. The substrate `User` shape is never surfaced; fields
+ * like `userId`, `userContactId`, `profile`, `activeUser`, and
+ * `activeOrder` are simply not read.
+ *
+ * Lifecycle was deferred from upact v0.1 by audit (no concrete consumer);
+ * Phase C brings it back when concrete need surfaces.
  *
  * `display_hint` sourcing rules (per upact §4.2 MUST NOT clauses):
  *   - Trimmed.
@@ -26,19 +27,21 @@ import { capabilitiesFromUser } from './capabilities.js';
  *     `me@example.com`. The spec forbids email addresses as display
  *     hints, so the mapper rejects the email shape.
  */
-export async function userToIdentity(user: User): Promise<UserIdentity> {
+export async function userToUpactor(user: User): Promise<Upactor> {
 	const id = await deriveOpaqueId(user.agentUserId);
 	const displayHint = sanitiseDisplayHint(user.localDisplayName);
 	return {
 		id,
 		...(displayHint !== undefined ? { display_hint: displayHint } : {}),
-		lifecycle: {
-			issued_at: deriveIssuedAt(user),
-			renewable: 'reauth',
-		},
 		capabilities: capabilitiesFromUser(user),
 	};
 }
+
+/**
+ * @deprecated Renamed to `userToUpactor` for v0.1. This alias remains for
+ * v0.1.x compatibility and will be removed in v0.2.
+ */
+export const userToIdentity = userToUpactor;
 
 /**
  * Hash `agentUserId` (UUID) into a hex-encoded opaque identifier.
@@ -71,23 +74,4 @@ function sanitiseDisplayHint(raw: unknown): string | undefined {
 	if (trimmed.length === 0) return undefined;
 	if (EMAIL_PATTERN.test(trimmed)) return undefined;
 	return trimmed;
-}
-
-/**
- * Derive `lifecycle.issued_at`. SimpleX's User shape doesn't always carry
- * a creation timestamp at the user level (the daemon-DB-scoped state is
- * the source of truth, and it's not always exposed). When the substrate
- * provides an explicit timestamp on the user or its profile, use that;
- * otherwise fall back to a stable per-process value.
- *
- * Implementation note: this is a best-effort field — upact applications
- * should not rely on `issued_at` for cryptographic timing.
- */
-function deriveIssuedAt(user: User): string {
-	const profile = user.profile as { createdAt?: unknown } | undefined;
-	const profileCreatedAt = profile?.createdAt;
-	if (typeof profileCreatedAt === 'string' && profileCreatedAt.length > 0) {
-		return profileCreatedAt;
-	}
-	return new Date(0).toISOString();
 }

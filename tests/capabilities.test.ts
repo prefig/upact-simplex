@@ -3,33 +3,23 @@ import { capabilitiesFromUser } from '../src/capabilities.js';
 import { makeUser } from './fixtures/user.js';
 
 describe('capabilitiesFromUser', () => {
-	it('returns messaging and p2p_matching for an active user', () => {
+	it('returns an empty capability set for v0.1 (audit-trimmed)', () => {
 		const caps = capabilitiesFromUser(makeUser());
-		expect(caps.has('messaging')).toBe(true);
-		expect(caps.has('p2p_matching')).toBe(true);
-		expect(caps.size).toBe(2);
+		expect(caps.size).toBe(0);
 	});
 
-	it('returns an empty set when the user is not active', () => {
+	it('returns an empty capability set regardless of active state', () => {
 		const caps = capabilitiesFromUser(makeUser({ activeUser: false }));
 		expect(caps.size).toBe(0);
 	});
 
-	it('does not surface unrelated capabilities for an active user', () => {
+	it('does not declare email/recovery (Supabase-shaped capabilities the substrate does not afford)', () => {
 		const caps = capabilitiesFromUser(makeUser());
-		expect(caps.has('email')).toBe(false);
-		expect(caps.has('recovery')).toBe(false);
-		expect(caps.has('push')).toBe(false);
-		expect(caps.has('webauthn')).toBe(false);
-		expect(caps.has('presence_renewal')).toBe(false);
-		expect(caps.has('threshold_attestation')).toBe(false);
-	});
-
-	it('does not surface unrelated capabilities for an inactive user', () => {
-		const caps = capabilitiesFromUser(makeUser({ activeUser: false }));
-		expect(caps.has('messaging')).toBe(false);
-		expect(caps.has('p2p_matching')).toBe(false);
-		expect(caps.has('email')).toBe(false);
-		expect(caps.has('recovery')).toBe(false);
+		// v0.1 capability vocabulary is `'email' | 'recovery'` — SimpleX
+		// affords neither. Other substrate affordances (messaging,
+		// p2p_matching) are documented in the README but not surfaced
+		// through the port until a concrete consumer surfaces them.
+		expect(caps.has('email' as never)).toBe(false);
+		expect(caps.has('recovery' as never)).toBe(false);
 	});
 });

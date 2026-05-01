@@ -2,7 +2,7 @@ import type {
 	AuthError,
 	IdentityPort,
 	Session,
-	UserIdentity,
+	Upactor,
 } from '@prefig/upact';
 import { createSession, SubstrateUnavailableError } from '@prefig/upact';
 import type {
@@ -12,7 +12,7 @@ import type {
 	User,
 } from './client.js';
 import { isDaemonError } from './client.js';
-import { userToIdentity } from './identity-mapper.js';
+import { userToUpactor } from './identity-mapper.js';
 
 export { SubstrateUnavailableError };
 
@@ -37,14 +37,24 @@ export type SimpleXCredential =
  * `IdentityPort`. **Per-instance**, not per-request — SimpleX is not
  * request-bound (no SSR cookies; the substrate is a local daemon
  * connection). The consumer establishes the daemon connection via a
- * `SimpleXClient` implementation and passes that into the constructor.
+ * `SimpleXClient` implementation and passes it into the factory.
+ *
+ * Substrate state is held in closure scope. The returned `IdentityPort`
+ * does not surface the `SimpleXClient` via reflection
+ * (`(adapter as any).client === undefined`,
+ * `Object.keys(adapter)` does not surface it). Decision 11 / SPEC.md
+ * §7.5 conformance verified across sixteen reflection vectors in
+ * `tests/back-channel.test.ts`.
+ *
+ * Factory-only. No class form: the audit (CONTRIBUTING.md) found no
+ * concrete forward-looking use case that the factory does not satisfy.
  *
  * **Single-profile-loaded constraint:** the SimpleX daemon is single-
- * tenant per process. Two `SimpleXUpactAdapter` instances against the
- * same daemon share state — the second `authenticate` will stomp the
- * first. Applications should run at most one adapter per daemon process.
+ * tenant per process. Two adapter instances against the same daemon
+ * share state — the second `authenticate` will stomp the first.
+ * Applications should run at most one adapter per daemon process.
  *
- * **`currentIdentity` SHOULD-clause deviation:** throws
+ * **`currentUpactor` SHOULD-clause deviation:** throws
  * `SubstrateUnavailableError` on substrate-down rather than returning
  * `null`, to distinguish "no active user" (logged-out) from "daemon
  * unreachable" (infrastructure outage).
@@ -55,78 +65,70 @@ export type SimpleXCredential =
  * the operation returns `null` (renewal-refused). Diverges from
  * `@prefig/upact-supabase`, which always renews the cookie holder.
  */
-export class SimpleXUpactAdapter implements IdentityPort {
-	constructor(private readonly client: SimpleXClient) {}
-
-	async authenticate(
-		credential: unknown,
-	): Promise<Session | AuthError> {
-		if (!isSimpleXCredential(credential)) {
-			return {
-				code: 'credential_invalid',
-				message: 'unrecognised credential shape',
-			};
-		}
-		const result =
-			credential.kind === 'load-profile'
-				? await this.client.setActiveUser(credential.userId, credential.viewPwd)
-				: await this.client.createActiveUser(credential.profile);
-		if (isDaemonError(result)) {
-			return daemonErrorToAuthError(result);
-		}
-		if (!isLikelyUser(result)) {
-			return {
-				code: 'auth_failed',
-				message: 'substrate returned a malformed User',
-			};
-		}
-		return wrapSession(result);
-	}
-
-	async currentIdentity(_request: Request): Promise<UserIdentity | null> {
-		let user: User | null;
-		try {
-			user = await this.client.currentUser();
-		} catch (error) {
-			if (isDaemonError(error)) {
-				throw new SubstrateUnavailableError(
-					describeDaemonError(error),
-				);
+export function createSimpleXAdapter(client: SimpleXClient): IdentityPort {
+	return {
+		async authenticate(credential: unknown): Promise<Session | AuthError> {
+			if (!isSimpleXCredential(credential)) {
+				return {
+					code: 'credential_invalid',
+					message: 'unrecognised credential shape',
+				};
 			}
-			throw new SubstrateUnavailableError(
-				'unexpected error reading current user',
-			);
-		}
-		if (user === null) return null;
-		if (!isLikelyUser(user)) {
-			throw new SubstrateUnavailableError(
-				'substrate returned a malformed User',
-			);
-		}
-		return await userToIdentity(user);
-	}
+			const result =
+				credential.kind === 'load-profile'
+					? await client.setActiveUser(credential.userId, credential.viewPwd)
+					: await client.createActiveUser(credential.profile);
+			if (isDaemonError(result)) {
+				return daemonErrorToAuthError(result);
+			}
+			if (!isLikelyUser(result)) {
+				return {
+					code: 'auth_failed',
+					message: 'substrate returned a malformed User',
+				};
+			}
+			return createSession(result);
+		},
 
-	async invalidate(_session: Session): Promise<void> {
-		await this.client.hideActiveUser();
-	}
+		async currentUpactor(_request: Request): Promise<Upactor | null> {
+			let user: User | null;
+			try {
+				user = await client.currentUser();
+			} catch (error) {
+				if (isDaemonError(error)) {
+					throw new SubstrateUnavailableError(describeDaemonError(error));
+				}
+				throw new SubstrateUnavailableError('unexpected error reading current user');
+			}
+			if (user === null) return null;
+			if (!isLikelyUser(user)) {
+				throw new SubstrateUnavailableError('substrate returned a malformed User');
+			}
+			return await userToUpactor(user);
+		},
 
-	async issueRenewal(
-		identity: UserIdentity,
-		_evidence: unknown,
-	): Promise<UserIdentity | null> {
-		let user: User | null;
-		try {
-			user = await this.client.currentUser();
-		} catch {
-			return null;
-		}
-		if (user === null || !isLikelyUser(user)) return null;
-		const refreshed = await userToIdentity(user);
-		if (refreshed.id !== identity.id) {
-			return null;
-		}
-		return refreshed;
-	}
+		async invalidate(_session: Session): Promise<void> {
+			await client.hideActiveUser();
+		},
+
+		async issueRenewal(
+			identity: Upactor,
+			_evidence: unknown,
+		): Promise<Upactor | null> {
+			let user: User | null;
+			try {
+				user = await client.currentUser();
+			} catch {
+				return null;
+			}
+			if (user === null || !isLikelyUser(user)) return null;
+			const refreshed = await userToUpactor(user);
+			if (refreshed.id !== identity.id) {
+				return null;
+			}
+			return refreshed;
+		},
+	};
 }
 
 function isSimpleXCredential(value: unknown): value is SimpleXCredential {
@@ -159,10 +161,6 @@ function isLikelyUser(value: unknown): value is User {
 		typeof u.profile === 'object' &&
 		u.profile !== null
 	);
-}
-
-function wrapSession(held: User): Session {
-	return createSession(held);
 }
 
 function daemonErrorToAuthError(err: DaemonError): AuthError {

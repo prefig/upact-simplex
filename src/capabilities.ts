@@ -4,25 +4,24 @@ import type { User } from './client.js';
 /**
  * Derive the upact capability set from a SimpleX substrate User.
  *
- * SimpleX exposes `messaging` (anonymous unidirectional queues) and
- * `p2p_matching` (substrate has no central registry; matching happens
- * peer-to-peer) when a user is active. No `email`, no `recovery` —
- * SimpleX has no email substrate and no recovery mechanism (losing the
- * profile = new identity, by design).
+ * For v0.1, returns the empty set. The audit (CONTRIBUTING.md) found no
+ * concrete consumer for SimpleX-specific capability declarations:
+ * neither dyad nor any other shipped upact consumer branches on
+ * `messaging` or `p2p_matching`, and the upact v0.1 capability vocabulary
+ * is intentionally minimal (`'email' | 'recovery'` — see SPEC.md §5.1).
  *
- * Capabilities are substrate-uniform: when a user is active, both
- * capabilities are present; when inactive, neither.
+ * **Substrate affordance is real, but lives outside the port for v0.1.**
+ * SimpleX's substrate offers anonymous unidirectional messaging queues
+ * (the `messaging` affordance) and registry-free peer-to-peer matching
+ * (the `p2p_matching` affordance). Applications that want to use those
+ * affordances reach the SimpleX SDK directly, which is a transparent
+ * substrate coupling visible in `package.json` and reviewable in code.
  *
- * **Capability staleness:** SimpleX capabilities disappear when the
- * daemon's active user changes. Applications consuming this adapter
- * MUST re-check capability presence at use site, not snapshot at
- * identity-load. Documented in the conformance statement.
+ * Capability declarations land in the upact vocabulary via §5.2
+ * extension when a concrete consumer surfaces. Until then, the audit
+ * keeps the surface minimal — declaring a capability nobody consumes is
+ * pre-emptive and dilutes the binding.
  */
-export function capabilitiesFromUser(user: User): ReadonlySet<Capability> {
-	const caps = new Set<Capability>();
-	if (user.activeUser === true) {
-		caps.add('messaging');
-		caps.add('p2p_matching');
-	}
-	return Object.freeze(caps);
+export function capabilitiesFromUser(_user: User): ReadonlySet<Capability> {
+	return Object.freeze(new Set<Capability>());
 }

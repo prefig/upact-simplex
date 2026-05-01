@@ -8,12 +8,12 @@
  */
 
 export {
-	SimpleXUpactAdapter,
+	createSimpleXAdapter,
 	SubstrateUnavailableError,
 	type SimpleXCredential,
 } from './adapter.js';
 
-export { userToIdentity } from './identity-mapper.js';
+export { userToUpactor, userToIdentity } from './identity-mapper.js';
 export { capabilitiesFromUser } from './capabilities.js';
 
 export type {
@@ -25,11 +25,11 @@ export type {
 export { isDaemonError } from './client.js';
 
 export type {
-	UserIdentity,
-	IdentityLifecycle,
+	Upactor,
+	UserIdentity, // deprecated alias
 	Capability,
 	Session,
 	AuthError,
+	AuthErrorCode,
 	IdentityPort,
-	IdentityDecayAware,
 } from '@prefig/upact';
