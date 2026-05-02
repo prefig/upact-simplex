@@ -8,7 +8,7 @@ A SimpleX Chat adapter for the [upact](https://github.com/prefig/upact) identity
 npm install @prefig/upact-simplex @prefig/upact
 ```
 
-The adapter package is Apache-2.0. A reference `SimpleXClient` implementation that wraps the AGPL-3 [`simplex-chat`](https://www.npmjs.com/package/simplex-chat) package lives in a separate sibling package; this package depends only on the `SimpleXClient` interface and does not propagate AGPL.
+The adapter package is Apache-2.0. It depends only on the `SimpleXClient` interface defined here, not on the [`simplex-chat`](https://www.npmjs.com/package/simplex-chat) package directly. Concrete `SimpleXClient` implementations that wrap `simplex-chat` are the consumer's responsibility; their AGPL-3 obligation does not propagate to this package.
 
 ## Usage
 
@@ -25,7 +25,7 @@ if (upactor) {
 }
 ```
 
-The adapter is **per-instance**, not per-request — the consumer establishes the daemon connection and passes the resulting `SimpleXClient` in once. The SimpleX daemon is single-tenant per process: only one active user at a time, so applications should run at most one adapter per daemon.
+The adapter is **per-instance**, not per-request: the consumer establishes the daemon connection once and passes the `SimpleXClient` to the factory. The SimpleX daemon is single-tenant per process — only one active user at a time — so applications should run at most one adapter per daemon.
 
 `userToUpactor` and `capabilitiesFromUser` are also exported for consumers that want to derive an `Upactor` from a `User` without going through the port surface.
 
@@ -50,7 +50,7 @@ Per upact §10:
 | Adapter pattern caveat | The `SimpleXClient` interface is SimpleX-substrate-specific; it is **not** a generalisable cross-adapter pattern. Each adapter takes substrate state in whatever shape its substrate's read interface requires. See [`upact/docs/adapter-shapes.md`](https://github.com/prefig/upact/blob/main/docs/adapter-shapes.md). |
 | SHOULD-clause deviations | None at the port level. `currentUpactor`'s typed-error throw is permitted (see row above); `issueRenewal`'s id-rotation refusal is substrate-specific behaviour, not a port-level deviation. |
 
-A v0.1.x deprecated alias `userToIdentity` (returning `Upactor`) is retained for backwards compatibility and will be removed in v0.2. Use `userToUpactor`.
+The deprecated alias `userToIdentity` is retained for v0.1.x backwards compatibility and will be removed in v0.2. New code should use `userToUpactor`.
 
 ## Status
 
