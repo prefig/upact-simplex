@@ -5,11 +5,8 @@ A SimpleX Chat adapter for the [upact](https://github.com/prefig/upact) identity
 ## Install
 
 ```sh
-# Pin to specific commit SHAs (recommended)
-npm install github:prefig/upact-simplex#<sha> github:prefig/upact#<sha>
+npm install @prefig/upact-simplex @prefig/upact
 ```
-
-Tags are mutable; SHAs are content-addressed. Pin to SHAs for supply-chain integrity. The `@prefig/upact` peer dependency is auto-installed with npm 7+.
 
 The adapter package itself is Apache-2.0. Reference `SimpleXClient` implementations that wrap the AGPL-3 [`simplex-chat`](https://www.npmjs.com/package/simplex-chat) package live in a separate sibling package; this package does not propagate AGPL.
 

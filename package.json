@@ -1,12 +1,27 @@
 {
 	"name": "@prefig/upact-simplex",
-	"version": "0.1.0-draft",
+	"version": "0.1.0",
 	"description": "SimpleX Chat adapter for upact — wraps the SimpleX local daemon behind the upact identity port. Pre-conforming substrate; mostly type translation.",
 	"license": "Apache-2.0",
 	"type": "module",
-	"main": "./src/index.ts",
+	"main": "./dist/index.js",
 	"exports": {
-		".": "./src/index.ts"
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=18"
+	},
+	"sideEffects": false,
+	"publishConfig": {
+		"access": "public"
 	},
 	"keywords": [
 		"upact",
@@ -21,20 +36,22 @@
 	"author": "Theodore Evans (brave.berlin) and upact contributors",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/prefig/upact-simplex"
-	},
-	"peerDependencies": {
-		"@prefig/upact": "^0.1.0-draft"
+		"url": "git+https://github.com/prefig/upact-simplex.git"
 	},
 	"scripts": {
+		"build": "tsc",
 		"test": "vitest run",
 		"test:watch": "vitest",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit",
+		"prepublishOnly": "npm run build && npm test"
+	},
+	"peerDependencies": {
+		"@prefig/upact": "^0.1.0"
 	},
 	"devDependencies": {
-		"@prefig/upact": "file:../upact",
-		"@types/node": "^20.0.0",
+		"@prefig/upact": "^0.1.1",
+		"@types/node": "^22.0.0",
 		"typescript": "^5.0.0",
-		"vitest": "^1.0.0"
+		"vitest": "^3.0.0"
 	}
 }

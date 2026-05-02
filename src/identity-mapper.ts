@@ -41,7 +41,7 @@ export async function userToUpactor(user: User): Promise<Upactor> {
  * @deprecated Renamed to `userToUpactor` for v0.1. This alias remains for
  * v0.1.x compatibility and will be removed in v0.2.
  */
-export const userToIdentity = userToUpactor;
+export const userToIdentity: (user: User) => Promise<Upactor> = userToUpactor;
 
 /**
  * Hash `agentUserId` (UUID) into a hex-encoded opaque identifier.
