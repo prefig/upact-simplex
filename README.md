@@ -35,7 +35,7 @@ Per upact §10:
 
 | Item | Value |
 |---|---|
-| Spec version | upact v0.1-draft |
+| Spec version | upact v0.2 |
 | Substrate | SimpleX Chat (local daemon, anonymous unidirectional queues) |
 | Self-declared capabilities | `messaging`, `p2p_matching` when a user is active; empty otherwise |
 | Capability staleness | Capabilities disappear when the daemon's active user changes. Applications MUST re-check capability presence at use site, not snapshot at identity-load. Diverges from `@prefig/upact-supabase`, where capabilities persist across logout. |
@@ -53,7 +53,7 @@ Per upact §10:
 
 ## Status
 
-v0.1.1. Breaking changes between v0.x revisions are permitted; v1.0 marks the first stable version.
+v0.2.0. Breaking changes between v0.x revisions are permitted; v1.0 marks the first stable version.
 
 ## Licence
 
