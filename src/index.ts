@@ -26,7 +26,6 @@ export { isDaemonError } from './client.js';
 
 export type {
 	Upactor,
-	UserIdentity, // deprecated alias
 	Capability,
 	Session,
 	AuthError,

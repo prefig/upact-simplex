@@ -1,7 +1,7 @@
 # Conformance: @prefig/upact-simplex
 
-**Spec version:** upact v0.1
-**Package version:** 0.1.0
+**Spec version:** upact v0.2
+**Package version:** 0.2.0
 **Date:** 2026-05-01
 
 ## Substrate
@@ -32,7 +32,7 @@ The SimpleX substrate affords messaging (`sendMessage`, `receiveMessage`) and pe
 
 ## Session opacity
 
-This adapter uses `createSession` from `@prefig/upact` for Session construction.
+This adapter uses `createSessionBox` from `@prefig/upact/internal` for Session construction — one box per adapter instance, created in the factory closure.
 
 ## Adapter back-channel closure
 

@@ -4,7 +4,8 @@ import type {
 	Session,
 	Upactor,
 } from '@prefig/upact';
-import { createSession, SubstrateUnavailableError } from '@prefig/upact';
+import { SubstrateUnavailableError } from '@prefig/upact';
+import { createSessionBox } from '@prefig/upact/internal';
 import type {
 	DaemonError,
 	LocalProfile,
@@ -66,6 +67,7 @@ export type SimpleXCredential =
  * `@prefig/upact-supabase`, which always renews the cookie holder.
  */
 export function createSimpleXAdapter(client: SimpleXClient): IdentityPort {
+	const box = createSessionBox<User>();
 	return {
 		async authenticate(credential: unknown): Promise<Session | AuthError> {
 			if (!isSimpleXCredential(credential)) {
@@ -87,7 +89,7 @@ export function createSimpleXAdapter(client: SimpleXClient): IdentityPort {
 					message: 'substrate returned a malformed User',
 				};
 			}
-			return createSession(result);
+			return box.seal(result);
 		},
 
 		async currentUpactor(_request: Request): Promise<Upactor | null> {
