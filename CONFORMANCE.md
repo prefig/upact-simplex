@@ -1,8 +1,8 @@
 # Conformance: @prefig/upact-simplex
 
-**Spec version:** upact v0.2
-**Package version:** 0.2.0
-**Date:** 2026-05-01
+**Spec version:** upact v0.3
+**Package version:** 0.3.0
+**Date:** 2026-09-01
 
 ## Substrate
 
@@ -32,7 +32,7 @@ The SimpleX substrate affords messaging (`sendMessage`, `receiveMessage`) and pe
 
 ## Session opacity
 
-This adapter uses `createSessionBox` from `@prefig/upact/internal` for Session construction — one box per adapter instance, created in the factory closure.
+This adapter uses `createOpaqueSession` from `@prefig/upact/internal` for Session construction. The session carries no stored association to substrate state: this adapter never recovers state from a session, so it keeps no session-to-value map. Substrate state lives on the daemon connection (`SimpleXClient`) held in factory closure. A foreign or fabricated session is meaningless to any adapter instance and behaves as unknown.
 
 ## Adapter back-channel closure
 

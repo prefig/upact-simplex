@@ -35,7 +35,7 @@ Per upact §10:
 
 | Item | Value |
 |---|---|
-| Spec version | upact v0.2 |
+| Spec version | upact v0.3 |
 | Substrate | SimpleX Chat (local daemon, anonymous unidirectional queues) |
 | Self-declared capabilities | `messaging`, `p2p_matching` when a user is active; empty otherwise |
 | Capability staleness | Capabilities disappear when the daemon's active user changes. Applications MUST re-check capability presence at use site, not snapshot at identity-load. Diverges from `@prefig/upact-supabase`, where capabilities persist across logout. |
@@ -44,7 +44,7 @@ Per upact §10:
 | `currentUpactor` substrate behaviour | Throws `SubstrateUnavailableError` (imported from `@prefig/upact`) on daemon-down rather than returning `null`. Returning `null` would conflate "no active user" (logged-out) with "daemon unreachable" (infrastructure outage). Consumers that don't distinguish let the error propagate to their framework's error boundary; consumers that want an outage-specific UI catch the type. Permitted at the port level: `currentUpactor`'s normal-flow return type remains `Promise<Upactor \| null>`, and the typed error class is the channel for substrate-availability failures. |
 | `issueRenewal` substrate behaviour | Detects id rotation. If the freshly-read user has a derived `id` different from `identity.id` (because the user re-imported a profile or re-keyed), returns `null` (renewal-refused). Diverges from `@prefig/upact-supabase`, which always renews the cookie holder regardless of the passed identity. Application code that assumes parity must handle the divergence. |
 | `display_hint` provenance | `User.localDisplayName`, trimmed. **Rejected** when matches an email pattern (`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`) per upact §4.2 MUST NOT (display hints must not be email addresses). The petname is client-local in SimpleX (never propagated through the substrate), so an email-shaped value here would be self-imposed. |
-| `Session` opacity | Sessions are sealed by a per-instance session box (`createSessionBox` from `@prefig/upact/internal`), which centralises the §7.4 opacity guarantee: a frozen object with no enumerable substrate fields, a `toJSON()` returning `'[upact:session]'`, and the substrate value held in the box's private WeakMap, unsealable only by the instance that sealed it. |
+| `Session` opacity | Sessions are constructed by `createOpaqueSession` from `@prefig/upact/internal`, which centralises the §7.4 opacity guarantee: a frozen object with no enumerable substrate fields and a `toJSON()` returning `'[upact:session]'`. The session stores no association to substrate state — this adapter never recovers state from a session; substrate state lives on the daemon connection (`SimpleXClient`) held in factory closure. A foreign or fabricated session is meaningless to any adapter instance and behaves as unknown. |
 | `AuthError` vocabulary | Port-level codes, unified with `@prefig/upact-supabase`: `credential_invalid`, `credential_rejected`, `substrate_unavailable`, `identity_unavailable`, `rate_limited`, `auth_failed`. Substrate detail is not propagated verbatim into `AuthError.message`. |
 | Single-profile-loaded daemon | Single-tenant per process. Two adapter instances against one daemon share state; the second `authenticate` stomps the first. Applications must not run two adapters per daemon. |
 | Identifier source | `User.agentUserId` (UUID local to the agent DB), hashed with SHA-256 to a 32-character hex prefix. Per upact §7.3, the `id` is opaque to the application and not reversible to substrate identifiers without daemon-DB access. |
@@ -53,7 +53,7 @@ Per upact §10:
 
 ## Status
 
-v0.2.0. Breaking changes between v0.x revisions are permitted; v1.0 marks the first stable version.
+v0.3.0. Breaking changes between v0.x revisions are permitted; v1.0 marks the first stable version.
 
 ## Licence
 

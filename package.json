@@ -1,6 +1,6 @@
 {
 	"name": "@prefig/upact-simplex",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "SimpleX Chat adapter for upact.",
 	"license": "Apache-2.0",
 	"type": "module",
@@ -46,10 +46,10 @@
 		"prepublishOnly": "npm run build && npm test"
 	},
 	"peerDependencies": {
-		"@prefig/upact": "^0.2.0"
+		"@prefig/upact": "^0.3.0"
 	},
 	"devDependencies": {
-		"@prefig/upact": "^0.2.0",
+		"@prefig/upact": "^0.3.0",
 		"@types/node": "^22.0.0",
 		"typescript": "^5.0.0",
 		"vitest": "^3.0.0"
